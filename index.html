@@ -133,6 +133,7 @@ tr.risk td:first-child{box-shadow:inset 3px 0 0 var(--warn-bar)}
 .pill.warn{background:var(--warn-bg);color:var(--warn-ink)}
 .pill.ok{background:var(--ok-bg);color:var(--ok-ink)}
 .emerg{margin-left:8px;font-size:10px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--crit-ink);background:var(--crit-bg);padding:2px 6px;border-radius:4px;white-space:nowrap}
+.tk{min-height:38px}.tk+.tk{border-top:1px dashed var(--line);padding-top:4px}
 .hot{color:var(--crit-ink);font-weight:600}
 .warm{color:var(--warn-ink);font-weight:600}
 .late-t{color:var(--crit-ink);font-weight:600}
@@ -192,7 +193,7 @@ tr.risk td:first-child{box-shadow:inset 3px 0 0 var(--warn-bar)}
     <div class="charts">
       <section class="panel">
         <h3>Processos por etapa</h3>
-        <p class="sub">Em qual etapa do fluxo cada processo está. Clique numa barra para ver os processos.</p>
+        <p class="sub">Em qual etapa do fluxo cada processo está. Processo com duas tarefas abertas aparece nas duas etapas. Clique numa barra para ver os processos.</p>
         <div class="bars" id="barsEtapa"></div>
       </section>
       <section class="panel">
@@ -268,12 +269,15 @@ tr.risk td:first-child{box-shadow:inset 3px 0 0 var(--warn-bar)}
   function fmt(s){ if(!s) return '<span class="dim">—</span>'; var a = s.split('-'); return a[2]+'/'+a[1]+'/'+a[0]; }
   function hm(ms){ return new Date(ms).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}); }
   function urgKey(p){ return p.urg === 'ATRASADO' ? 'ATRASADO' : (p.urg === 'RISCO DE ATRASO' ? 'RISCO' : 'EM TEMPO'); }
-  function etapaKey(p){ return ETAPAS.indexOf(p.etapa) >= 0 ? p.etapa : 'Outras'; }
+  function eKey(e){ return ETAPAS.indexOf(e) >= 0 ? e : 'Outras'; }
+  function etapaKey(p){ return eKey(p.etapa); }
+  function tarefas(p){ return (p.tarefas && p.tarefas.length) ? p.tarefas : [{etapa:p.etapa, tarefa:p.etapaHolmes, resp:p.resp, parado:p.parado}]; }
+  function etapasDe(p){ var s = {}; tarefas(p).forEach(function(t){ s[eKey(t.etapa)] = 1; }); return Object.keys(s); }
   var URG = {'ATRASADO':{t:'Atrasado',c:'crit'},'RISCO':{t:'Risco de atraso',c:'warn'},'EM TEMPO':{t:'Em tempo',c:'ok'}};
   function pill(u){ var x = URG[u]; return '<span class="pill '+x.c+'"><i></i>'+x.t+'</span>'; }
   function tally(l){ var r = {'ATRASADO':0,'RISCO':0,'EM TEMPO':0}; l.forEach(function(p){ r[urgKey(p)]++; }); return r; }
   function jobs(){ var s = {}; D.processos.forEach(function(p){ s[p.job] = 1; }); D.entregas.forEach(function(p){ s[p.job] = 1; }); return Object.keys(s).sort(); }
-  function etapasLista(){ var e = ETAPAS.slice(); if (D.processos.some(function(p){ return etapaKey(p) === 'Outras'; })) e.push('Outras'); return e; }
+  function etapasLista(){ var e = ETAPAS.slice(); if (D.processos.some(function(p){ return etapasDe(p).indexOf('Outras') >= 0; })) e.push('Outras'); return e; }
 
   /* ---------- navegação (sem hash, por causa do iframe do Apps Script) ---------- */
   function showView(){
@@ -298,7 +302,7 @@ tr.risk td:first-child{box-shadow:inset 3px 0 0 var(--warn-bar)}
     $('cards').innerHTML = cards.map(function(c){
       return '<div class="card"><span class="tag '+c.c+'">'+c.l+'</span><span class="n">'+c.n+'</span><span class="pc">'+c.pc+'</span></div>';
     }).join('');
-    var porEtapa = etapasLista().map(function(e){ var l = PV.filter(function(p){ return etapaKey(p) === e; }); return {key:e, c:tally(l), n:l.length}; });
+    var porEtapa = etapasLista().map(function(e){ var l = PV.filter(function(p){ return etapasDe(p).indexOf(e) >= 0; }); return {key:e, c:tally(l), n:l.length}; });
     var porJob = jobs().map(function(j){ var l = PV.filter(function(p){ return p.job === j; }); return {key:j, c:tally(l), n:l.length}; })
       .filter(function(g){ return g.n > 0; })
       .sort(function(a,b){ return b.c['ATRASADO']-a.c['ATRASADO'] || b.c['RISCO']-a.c['RISCO'] || b.n-a.n; });
@@ -358,20 +362,19 @@ tr.risk td:first-child{box-shadow:inset 3px 0 0 var(--warn-bar)}
       if (p.emEntregas) return false;
       if (F.urg !== 'TODOS' && urgKey(p) !== F.urg) return false;
       if (F.job && p.job !== F.job) return false;
-      if (F.etapa && etapaKey(p) !== F.etapa) return false;
+      if (F.etapa && etapasDe(p).indexOf(F.etapa) < 0) return false;
       if (F.q && (p.prot+' '+p.titulo+' '+p.job).toLowerCase().indexOf(F.q) < 0) return false;
       return true;
     }).sort(function(a,b){ return (a.lim||'9999').localeCompare(b.lim||'9999') || (a.prazo||'9999').localeCompare(b.prazo||'9999'); });
     $('procSub').textContent = plural(list.length,'processo','processos')+', ordenados pela data limite de entrega (a mais próxima primeiro). Processos em coleta/entrega com pedido pendente ficam na tela de entregas.';
     $('procBody').innerHTML = list.length ? list.map(function(p){
       var k = urgKey(p), cls = k === 'ATRASADO' ? 'late' : (k === 'RISCO' ? 'risk' : '');
-      var parado = p.parado >= 7 ? 'hot' : (p.parado >= 5 ? 'warm' : '');
       return '<tr class="'+cls+'">'+
         '<td class="mono">'+esc(p.prot)+'</td><td class="mono">'+esc(p.job)+'</td>'+
         '<td class="tit">'+esc(p.titulo)+(p.emerg ? '<span class="emerg">Emergencial</span>' : '')+'</td>'+
         '<td>'+pill(k)+'</td><td class="mono">'+fmt(p.sol)+'</td><td class="mono">'+fmt(p.prazo)+'</td><td class="mono">'+fmt(p.lim)+'</td>'+
-        '<td>'+esc(p.etapa)+'<span class="sec">'+esc(p.etapaHolmes)+'</span></td>'+
-        '<td class="num mono '+parado+'">'+plural(p.parado,'dia','dias')+'</td>'+
+        '<td>'+tarefas(p).map(function(t){ return '<div class="tk">'+esc(t.etapa)+'<span class="sec">'+esc(t.tarefa)+(t.resp ? ' · '+esc(t.resp) : '')+'</span></div>'; }).join('')+'</td>'+
+        '<td class="num mono">'+tarefas(p).map(function(t){ var c = t.parado >= 7 ? 'hot' : (t.parado >= 5 ? 'warm' : ''); return '<div class="tk '+c+'">'+plural(t.parado,'dia','dias')+'</div>'; }).join('')+'</td>'+
         '<td class="num mono">'+(p.atraso ? '<span class="late-t">'+plural(p.atraso,'dia','dias')+'</span>' : '<span class="dim">—</span>')+'</td></tr>';
     }).join('') : '<tr><td colspan="10" class="empty">'+(carregou ? 'Nenhum processo com esses filtros.' : 'Carregando dados…')+'</td></tr>';
   }
