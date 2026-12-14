@@ -36,6 +36,7 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box}
+html,body{margin:0}
 body{
   background:var(--bg); color:var(--ink); font-family:var(--sans); font-size:14px; line-height:1.45;
   padding-block:16px 28px;
@@ -123,7 +124,11 @@ th{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;
 td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
 tr:last-child td{border-bottom:0}
 td.num,th.num{text-align:right}
-td.tit{min-width:240px}
+td.mono{white-space:nowrap}
+td.tit{white-space:nowrap}
+.tt{display:inline-block;max-width:340px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+td.forn{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+td.tit{min-width:200px}
 .sec{display:block;color:var(--muted);font-size:12px}
 tr.late td:first-child{box-shadow:inset 3px 0 0 var(--crit-bar)}
 tr.risk td:first-child{box-shadow:inset 3px 0 0 var(--warn-bar)}
@@ -133,7 +138,7 @@ tr.risk td:first-child{box-shadow:inset 3px 0 0 var(--warn-bar)}
 .pill.warn{background:var(--warn-bg);color:var(--warn-ink)}
 .pill.ok{background:var(--ok-bg);color:var(--ok-ink)}
 .emerg{margin-left:8px;font-size:10px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--crit-ink);background:var(--crit-bg);padding:2px 6px;border-radius:4px;white-space:nowrap}
-.tk{min-height:38px}.tk+.tk{border-top:1px dashed var(--line);padding-top:4px}
+.tk{min-height:24px;white-space:nowrap}.tk+.tk{border-top:1px dashed var(--line);padding-top:4px}
 .hot{color:var(--crit-ink);font-weight:600}
 .warm{color:var(--warn-ink);font-weight:600}
 .late-t{color:var(--crit-ink);font-weight:600}
@@ -147,6 +152,36 @@ tr.risk td:first-child{box-shadow:inset 3px 0 0 var(--warn-bar)}
 .mini span{display:block;height:100%;background:var(--accent)}
 .mini.hotm span{background:var(--warn-bar)}
 .foot .sp{margin-left:auto}
+
+/* Modo TV: cabeçalho e abas fixos; só a lista rola */
+html.tv,html.tv body{height:100%;overflow:hidden}
+html.tv body{padding-block:10px 10px}
+.tv .wrap{max-width:none;height:var(--tvh,100vh);gap:10px;overflow:hidden}
+.tv .view{flex:1;min-height:0;gap:10px}
+.tv .view[hidden]{display:none!important}
+.tv .vh .sub,.tv .attention,.tv .filters,.tv .foot{display:none}
+.tv .vh h2{font-size:20px}
+.tv .vh{display:flex;align-items:baseline;gap:14px}
+.tv .tabs a{padding:7px 16px}
+.tv .cards{flex:none}
+.tv .card{padding:10px 16px}
+.tv .card .n{font-size:44px}
+.tv .charts{flex:1;min-height:0;grid-template-columns:1fr 1fr}
+.tv .panel{display:flex;flex-direction:column;min-height:0;padding:12px 16px}
+.tv .panel .sub{display:none}
+.tv .bars{flex:1;min-height:0;overflow:hidden}
+.tv .barrow{flex:1 1 0;min-height:26px;padding:2px 8px}
+.tv .track{height:100%;max-height:34px;min-height:22px}
+.tv #v-visao-geral .legend{flex:none}
+.tv .scroll{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
+.tv .scroll::-webkit-scrollbar{display:none}
+.tv thead th{position:sticky;top:0;z-index:2}
+.tv td{padding:9px 8px}
+.tv th{padding:10px 8px;letter-spacing:.02em}
+.tv td.mono{font-size:13px}
+.tv .tt{max-width:200px}
+.tv td.forn{max-width:200px}
+.tv table{min-width:0}
 @media (prefers-reduced-motion:reduce){.spin svg{animation:none}}
 </style>
 </head>
@@ -181,7 +216,7 @@ tr.risk td:first-child{box-shadow:inset 3px 0 0 var(--warn-bar)}
 
   <!-- TELA 1 -->
   <main id="v-visao-geral" class="view" hidden>
-    <div>
+    <div class="vh">
       <h2>Visão geral</h2>
       <p class="sub">Processos de compra em aberto, classificados pelo prazo de envio do pedido e pela data limite de entrega.</p>
     </div>
@@ -206,7 +241,7 @@ tr.risk td:first-child{box-shadow:inset 3px 0 0 var(--warn-bar)}
 
   <!-- TELA 2 -->
   <main id="v-processos" class="view" hidden>
-    <div>
+    <div class="vh">
       <h2>Relação de processos</h2>
       <p class="sub" id="procSub"></p>
     </div>
@@ -221,7 +256,7 @@ tr.risk td:first-child{box-shadow:inset 3px 0 0 var(--warn-bar)}
         <thead><tr>
           <th>Protocolo</th><th>Job</th><th>Título do processo</th><th>Urgência</th>
           <th>Solicitação</th><th>Prazo p/ enviar pedido</th><th>Limite de entrega</th>
-          <th>Etapa atual</th><th class="num">Dias sem ação</th><th class="num">Dias de atraso</th>
+          <th>Etapa atual</th><th class="num">Tempo na etapa atual</th><th class="num">Dias de atraso</th>
         </tr></thead>
         <tbody id="procBody"></tbody>
       </table>
@@ -230,7 +265,7 @@ tr.risk td:first-child{box-shadow:inset 3px 0 0 var(--warn-bar)}
 
   <!-- TELA 3 -->
   <main id="v-entregas" class="view" hidden>
-    <div>
+    <div class="vh">
       <h2>Entregas pendentes</h2>
       <p class="sub" id="entSub"></p>
     </div>
@@ -250,6 +285,7 @@ tr.risk td:first-child{box-shadow:inset 3px 0 0 var(--warn-bar)}
   </main>
 
   <footer class="foot">
+    <span id="recon"></span>
     <span>Chamadas ao Holmes no mês: <b id="calls" class="mono"></b> <span class="mini" id="miniBar"><span id="callsBar"></span></span></span>
     
   </footer>
@@ -371,9 +407,9 @@ tr.risk td:first-child{box-shadow:inset 3px 0 0 var(--warn-bar)}
       var k = urgKey(p), cls = k === 'ATRASADO' ? 'late' : (k === 'RISCO' ? 'risk' : '');
       return '<tr class="'+cls+'">'+
         '<td class="mono">'+esc(p.prot)+'</td><td class="mono">'+esc(p.job)+'</td>'+
-        '<td class="tit">'+esc(p.titulo)+(p.emerg ? '<span class="emerg">Emergencial</span>' : '')+'</td>'+
+        '<td class="tit"><span class="tt" title="'+esc(p.titulo)+'">'+esc(p.titulo)+'</span>'+(p.emerg ? '<span class="emerg">Emergencial</span>' : '')+'</td>'+
         '<td>'+pill(k)+'</td><td class="mono">'+fmt(p.sol)+'</td><td class="mono">'+fmt(p.prazo)+'</td><td class="mono">'+fmt(p.lim)+'</td>'+
-        '<td>'+tarefas(p).map(function(t){ return '<div class="tk">'+esc(t.etapa)+'<span class="sec">'+esc(t.tarefa)+(t.resp ? ' · '+esc(t.resp) : '')+'</span></div>'; }).join('')+'</td>'+
+        '<td>'+tarefas(p).map(function(t){ return '<div class="tk">'+esc(t.etapa)+'</div>'; }).join('')+'</td>'+
         '<td class="num mono">'+tarefas(p).map(function(t){ var c = t.parado >= 7 ? 'hot' : (t.parado >= 5 ? 'warm' : ''); return '<div class="tk '+c+'">'+plural(t.parado,'dia','dias')+'</div>'; }).join('')+'</td>'+
         '<td class="num mono">'+(p.atraso ? '<span class="late-t">'+plural(p.atraso,'dia','dias')+'</span>' : '<span class="dim">—</span>')+'</td></tr>';
     }).join('') : '<tr><td colspan="10" class="empty">'+(carregou ? 'Nenhum processo com esses filtros.' : 'Carregando dados…')+'</td></tr>';
@@ -395,8 +431,8 @@ tr.risk td:first-child{box-shadow:inset 3px 0 0 var(--warn-bar)}
       var e = est(r), cls = e === 'ATRASADA' ? 'late' : (e === 'SEMPREV' ? 'risk' : '');
       var ph = e === 'ATRASADA' ? '<span class="pill crit"><i></i>Entrega atrasada</span>' : (e === 'SEMPREV' ? '<span class="pill warn"><i></i>Previsão pendente</span>' : '<span class="pill ok"><i></i>Aguardando entrega</span>');
       return '<tr class="'+cls+'"><td class="mono">'+esc(r.prot)+'</td><td class="mono">'+esc(r.job)+'</td>'+
-        '<td class="tit">'+esc(r.titulo)+(r.emerg ? '<span class="emerg">Emergencial</span>' : '')+'</td>'+
-        '<td class="mono">'+esc(r.pedido)+'</td><td>'+esc(r.forn)+'</td><td class="mono">'+fmt(r.envio)+'</td><td class="mono">'+fmt(r.prev)+'</td>'+
+        '<td class="tit"><span class="tt" title="'+esc(r.titulo)+'">'+esc(r.titulo)+'</span>'+(r.emerg ? '<span class="emerg">Emergencial</span>' : '')+'</td>'+
+        '<td class="mono">'+esc(r.pedido)+'</td><td class="forn" title="'+esc(r.forn)+'">'+esc(r.forn)+'</td><td class="mono">'+fmt(r.envio)+'</td><td class="mono">'+fmt(r.prev)+'</td>'+
         '<td>'+ph+'</td><td class="num mono">'+(r.atraso ? '<span class="late-t">'+plural(r.atraso,'dia','dias')+'</span>' : '<span class="dim">—</span>')+'</td></tr>';
     }).join('') : '<tr><td colspan="9" class="empty">'+(carregou ? 'Nenhuma entrega pendente com esses filtros.' : 'Carregando dados…')+'</td></tr>';
   }
@@ -421,6 +457,7 @@ tr.risk td:first-child{box-shadow:inset 3px 0 0 var(--warn-bar)}
     var at = ativo ? 'Atualização automática ligada (clique para pausar)' : 'Atualização automática pausada (clique para ligar)';
     a.title = at; a.setAttribute('aria-label', at); a.disabled = ocupado || !s;
     $('bRefresh').disabled = ocupado; $('bRefresh').classList.toggle('spin', ocupado);
+    if (s && s.recon) $('recon').innerHTML = 'Holmes: <b class="mono">'+s.recon.holmes+'</b> em aberto · no painel <b class="mono">'+s.recon.painel+'</b> · entregues e fora do painel <b class="mono">'+s.recon.entregues+'</b>';
     if (s){
       $('calls').textContent = s.chamadasMes.toLocaleString('pt-BR')+' / '+s.limite.toLocaleString('pt-BR');
       $('callsBar').style.width = Math.min(100, s.chamadasMes/s.limite*100)+'%';
@@ -463,40 +500,58 @@ tr.risk td:first-child{box-shadow:inset 3px 0 0 var(--warn-bar)}
   });
   setInterval(function(){ if (!ocupado) carregar(); }, 60000);
 
-  /* ---------- Modo TV ---------- */
+  /* ---------- Modo TV: cabeçalho fixo, rolam só as listas ---------- */
   var tv = {on:false, timer:null, raf:null};
   function stopTv(){ clearTimeout(tv.timer); cancelAnimationFrame(tv.raf); tv.timer = null; tv.raf = null; }
   function nextView(){ go(VIEWS[(VIEWS.indexOf(view)+1) % VIEWS.length]); }
+  function ajustaTv(){
+    var wrap = document.querySelector('.wrap');
+    if (!tv.on){ document.body.style.zoom = ''; wrap.style.removeProperty('--tvh'); return; }
+    var z = Math.max(1, Math.min(1.7, window.innerWidth / 1440));
+    document.body.style.zoom = z;
+    wrap.style.setProperty('--tvh', Math.floor(window.innerHeight / z - 22) + 'px');
+  }
+  window.addEventListener('resize', ajustaTv);
+  function alvoRolagem(){
+    var el = view === 'processos' ? document.querySelector('#v-processos .scroll')
+           : view === 'entregas' ? document.querySelector('#v-entregas .scroll') : $('barsJob');
+    return el;
+  }
   function runTv(){
-    stopTv(); if (!tv.on) return; window.scrollTo(0,0);
-    if (view === 'visao-geral') tv.timer = setTimeout(function(){ if (tv.on) nextView(); }, FIM_T1);
-    else tv.timer = setTimeout(autoScroll, T_ESPERA);
+    stopTv(); if (!tv.on) return;
+    var el = alvoRolagem(); if (el) el.scrollTop = 0;
+    if (view === 'visao-geral'){
+      tv.timer = setTimeout(function(){ if (tv.on) nextView(); }, FIM_T1);
+    } else tv.timer = setTimeout(autoScroll, T_ESPERA);
   }
   function autoScroll(){
     if (!tv.on) return;
-    var pos = window.scrollY, last = performance.now();
+    var el = alvoRolagem(); if (!el) return;
+    var pos = el.scrollTop, last = performance.now();
     function fim(){ tv.timer = setTimeout(function(){ if (tv.on) nextView(); }, T_FIM); }
     function step(t){
       if (!tv.on) return;
-      var max = document.documentElement.scrollHeight - window.innerHeight;
+      var max = el.scrollHeight - el.clientHeight;
       pos += VEL * (t - last) / 1000; last = t;
-      if (pos >= max){ window.scrollTo(0, Math.max(0, max)); fim(); return; }
-      window.scrollTo(0, pos); tv.raf = requestAnimationFrame(step);
+      if (max <= 0 || pos >= max){ el.scrollTop = Math.max(0, max); fim(); return; }
+      el.scrollTop = pos; tv.raf = requestAnimationFrame(step);
     }
     tv.raf = requestAnimationFrame(function(t){ last = t; step(t); });
   }
   function setTv(on){
     tv.on = on;
+    document.documentElement.classList.toggle('tv', on);
     var b = $('bTv'); b.setAttribute('aria-pressed', on ? 'true' : 'false');
     var t = on ? 'Modo TV ligado (clique para sair)' : 'Modo TV'; b.title = t; b.setAttribute('aria-label', t);
     try {
       if (on && document.documentElement.requestFullscreen){ var r = document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(function(){}); }
       if (!on && document.fullscreenElement && document.exitFullscreen){ var q = document.exitFullscreen(); if (q && q.catch) q.catch(function(){}); }
     } catch(e){}
+    window.scrollTo(0,0); ajustaTv();
     if (on){ if (view !== 'visao-geral') go('visao-geral'); else runTv(); } else stopTv();
   }
   $('bTv').addEventListener('click', function(){ setTv(!tv.on); });
-  document.addEventListener('fullscreenchange', function(){ if (!document.fullscreenElement && tv.on) setTv(false); });
+  document.addEventListener('fullscreenchange', function(){ if (!document.fullscreenElement && tv.on) setTv(false); else ajustaTv(); });
 
   /* ---------- Tema ---------- */
   var ICO_MOON = '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>';
