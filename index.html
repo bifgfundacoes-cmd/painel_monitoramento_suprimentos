@@ -105,6 +105,8 @@ button,input,select{font:inherit;color:inherit}
 .barrow{display:grid;grid-template-columns:minmax(84px,130px) 1fr 32px;align-items:center;gap:12px;background:none;border:0;border-radius:6px;padding:6px 8px;text-align:left;cursor:pointer}
 .barrow:hover{background:var(--surface-2)}
 .bl{font-weight:500;overflow-wrap:anywhere}
+#barsJob .barrow{grid-template-columns:minmax(180px,280px) 1fr 32px}
+#barsJob .bl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .track{display:flex;gap:2px;height:28px}
 .seg{display:flex;align-items:center;justify-content:center;min-width:0;overflow:hidden;font-family:var(--mono);font-weight:600;font-size:12px;border-radius:4px}
 .seg.crit{background:var(--crit-bar);color:var(--on-crit)}
@@ -312,6 +314,7 @@ html.tv body{padding-block:10px 10px}
   var URG = {'ATRASADO':{t:'Atrasado',c:'crit'},'RISCO':{t:'Risco de atraso',c:'warn'},'EM TEMPO':{t:'Em tempo',c:'ok'}};
   function pill(u){ var x = URG[u]; return '<span class="pill '+x.c+'"><i></i>'+x.t+'</span>'; }
   function tally(l){ var r = {'ATRASADO':0,'RISCO':0,'EM TEMPO':0}; l.forEach(function(p){ r[urgKey(p)]++; }); return r; }
+  function nomeJob(j){ for (var i=0;i<D.processos.length;i++){ var p = D.processos[i]; if (p.job === j && p.obra) return j+' - '+p.obra; } return j; }
   function jobs(){ var s = {}; D.processos.forEach(function(p){ s[p.job] = 1; }); D.entregas.forEach(function(p){ s[p.job] = 1; }); return Object.keys(s).sort(); }
   function etapasLista(){ var e = ETAPAS.slice(); if (D.processos.some(function(p){ return etapasDe(p).indexOf('Outras') >= 0; })) e.push('Outras'); return e; }
 
@@ -339,7 +342,7 @@ html.tv body{padding-block:10px 10px}
       return '<div class="card"><span class="tag '+c.c+'">'+c.l+'</span><span class="n">'+c.n+'</span><span class="pc">'+c.pc+'</span></div>';
     }).join('');
     var porEtapa = etapasLista().map(function(e){ var l = PV.filter(function(p){ return etapasDe(p).indexOf(e) >= 0; }); return {key:e, c:tally(l), n:l.length}; });
-    var porJob = jobs().map(function(j){ var l = PV.filter(function(p){ return p.job === j; }); return {key:j, c:tally(l), n:l.length}; })
+    var porJob = jobs().map(function(j){ var l = PV.filter(function(p){ return p.job === j; }); return {key:j, label:nomeJob(j), c:tally(l), n:l.length}; })
       .filter(function(g){ return g.n > 0; })
       .sort(function(a,b){ return b.c['ATRASADO']-a.c['ATRASADO'] || b.c['RISCO']-a.c['RISCO'] || b.n-a.n; });
     renderBars($('barsEtapa'), porEtapa, 'etapa');
@@ -356,7 +359,7 @@ html.tv body{padding-block:10px 10px}
       function seg(k,cls){ return g.c[k] ? '<span class="seg '+cls+'" style="flex:'+g.c[k]+'">'+g.c[k]+'</span>' : ''; }
       var aria = g.key+': '+g.c['ATRASADO']+' atrasados, '+g.c['RISCO']+' em risco, '+g.c['EM TEMPO']+' em tempo';
       return '<button type="button" class="barrow" data-type="'+type+'" data-key="'+esc(g.key)+'" aria-label="'+esc(aria)+'">'+
-        '<span class="bl">'+esc(g.key)+'</span>'+
+        '<span class="bl" title="'+esc(g.label||g.key)+'">'+esc(g.label||g.key)+'</span>'+
         '<span class="track" style="width:'+(g.n ? w : 0)+'%">'+seg('ATRASADO','crit')+seg('RISCO','warn')+seg('EM TEMPO','ok')+'</span>'+
         '<span class="bn">'+g.n+'</span></button>';
     }).join('');
